@@ -1,0 +1,45 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: myfinance-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: myfinance
+      POSTGRES_USER: myfinance
+      POSTGRES_PASSWORD: myfinance_local_secret
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U myfinance -d myfinance"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runner
+    container_name: myfinance-app
+    restart: unless-stopped
+    ports:
+      - "4044:3000"
+    environment:
+      DATABASE_URL: postgresql://myfinance:myfinance_local_secret@postgres:5432/myfinance
+      NEXTAUTH_SECRET: not-needed-single-user
+      NEXT_PUBLIC_APP_URL: http://localhost:4044
+      DOCUMENT_STORAGE_DIR: /app/storage/obligation-documents
+      HOST: 0.0.0.0
+      HOSTNAME: 0.0.0.0
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./messages:/app/messages
+      - documents_data:/app/storage
+
+volumes:
+  postgres_data:
+  documents_data:

@@ -1,0 +1,1 @@
+ALTER TABLE "budget_settings" ADD COLUMN "available_funds" numeric(12, 2) DEFAULT '0' NOT NULL;
